@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Credits &amp; AI Use — Minicourse Multimodal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Code+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div id="nav-root"></div>
+<script src="../assets/nav.js" data-base="../" data-active="09"></script>
+
+<main>
+  <div class="eyebrow">09 · Credits &amp; AI Use</div>
+  <h1>Sources, Credits, and Use of AI</h1>
+  <p class="lede">This course is built on a public challenge dataset, several published
+  architectures, and open-source software. This page lists all of them, and states where
+  AI assistance was used in producing the course.</p>
+
+  <h2>Use of AI</h2>
+  <div class="callout">
+    <p><strong>Course content was written by the author.</strong> The explanations, the pipeline
+    design, the notebook code, the figures, and the quiz are the author's own work.</p>
+    <p><strong>AI assistance was used in two specific ways</strong>, both with
+    <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+    (Anthropic):</p>
+    <ol>
+      <li><strong>Website design and front-end implementation.</strong> The layout, styling,
+      navigation, and HTML of this site, and the script that renders it to PDF, were produced
+      with Claude Code.</li>
+      <li><strong>Sentence-level language polishing.</strong> Text drafted by the author was
+      revised with Claude Code for grammar, wording, and consistent terminology.</li>
+    </ol>
+    <p>AI was not used to decide the course's subject matter or structure, to select the models
+    and fusion strategies, or to produce results. Every number, figure, and claim on this site
+    comes from the notebooks in the repository, which the author wrote and ran.</p>
+  </div>
+
+  <h2>Dataset</h2>
+  <p>All data in this course comes from the
+  <a href="https://chimera.grand-challenge.org/" target="_blank" rel="noopener">CHIMERA
+  challenge</a> (Task 1: prostate cancer biochemical recurrence prediction), hosted on
+  Grand Challenge. The Task 1 training cohort is roughly 95 patients, each with H&amp;E
+  whole-slide images, an mpMRI exam, and a structured clinical record.</p>
+  <ul>
+    <li>Public S3 bucket: <code>s3://chimera-challenge/v2/task1/</code> (no credentials
+    required).</li>
+    <li>No patient data is redistributed in this repository. Every figure derived from patient
+    data was generated locally by the course notebooks.</li>
+    <li>Use of the data is subject to the challenge organizers' terms; consult the CHIMERA
+    challenge page before reusing it.</li>
+  </ul>
+
+  <h2>Reference implementations</h2>
+  <p>The pipeline follows an existing published implementation closely, and borrows one
+  convention from a second. Both are credited below, and the deliberate differences are described
+  where they occur in the course.</p>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3><a href="https://github.com/bowang-lab/HIMF-Surv" target="_blank" rel="noopener">HIMF-Surv</a></h3>
+      <p>"Hierarchical Intra- and Inter-Modality Fusion for Multimodal Survival Prediction in
+      Prostate Cancer" (Bo Wang Lab), Apache License 2.0. This course's overall pipeline, its MRI
+      preprocessing, and its prediction-head design follow HIMF-Surv on the same CHIMERA Task 1
+      dataset. <code>src/mri_ptpca.py</code> is adapted from its MRI feature extractor.</p>
+    </div>
+    <div class="card">
+      <h3><a href="https://arxiv.org/abs/2511.14907" target="_blank" rel="noopener">nnMIL</a></h3>
+      <p>Source of the multi-slide convention used in
+      <a href="../04-training-protocols/">Training Protocols</a> and
+      <a href="../05-inference/">Inference</a>: each slide is an independent training row, and
+      predictions are aggregated to the patient level after inference, on probabilities and risk
+      scores rather than raw logits.</p>
+    </div>
+    <div class="card">
+      <h3><a href="https://github.com/StandWisdom/MRI-based-Predicted-Transformer-for-Prostate-cancer" target="_blank" rel="noopener">MRI-PTPCa</a></h3>
+      <p>The CNN + ViT prostate MRI architecture used as this course's radiology encoder. The
+      model code in <code>src/mri_ptpca.py</code> is adapted from this repository (by way of
+      HIMF-Surv's feature extractor).</p>
+    </div>
+    <div class="card">
+      <h3><a href="https://huggingface.co/bioptimus/H-optimus-0" target="_blank" rel="noopener">H-optimus-0</a></h3>
+      <p>The pathology foundation model (Bioptimus) used as this course's WSI patch encoder,
+      loaded through <code>timm</code>. Weights are gated on Hugging Face and require an access
+      request plus a token.</p>
+    </div>
+  </div>
+  <p>Three whole-slide toolkits are recommended in
+  <a href="../02-data-preparation/">Data Preparation</a> but not used by the course code:
+  <a href="https://github.com/mahmoodlab/CLAM" target="_blank" rel="noopener">CLAM</a> and
+  <a href="https://github.com/mahmoodlab/TRIDENT" target="_blank" rel="noopener">TRIDENT</a>
+  (Mahmood Lab), and
+  <a href="https://github.com/TissueImageAnalytics/tiatoolbox" target="_blank" rel="noopener">TIAToolbox</a>
+  (TIA Centre). Tissue detection and tiling here are implemented directly on
+  <a href="https://openslide.org/" target="_blank" rel="noopener">OpenSlide</a> so that every step
+  stays visible.</p>
+
+  <h2>Software</h2>
+  <p><a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> (environment),
+  <a href="https://pytorch.org/" target="_blank" rel="noopener">PyTorch</a>,
+  <a href="https://github.com/huggingface/pytorch-image-models" target="_blank" rel="noopener">timm</a>,
+  <a href="https://github.com/lucidrains/vit-pytorch" target="_blank" rel="noopener">vit-pytorch</a>,
+  <a href="https://openslide.org/" target="_blank" rel="noopener">OpenSlide</a> (via the
+  <code>openslide-bin</code> wheel),
+  <a href="https://simpleitk.org/" target="_blank" rel="noopener">SimpleITK</a>,
+  <a href="https://lifelines.readthedocs.io/" target="_blank" rel="noopener">lifelines</a>,
+  <a href="https://scikit-learn.org/" target="_blank" rel="noopener">scikit-learn</a>,
+  NumPy, pandas, and Matplotlib. Full versions are pinned in <code>uv.lock</code>.</p>
+
+  <h2>Figures</h2>
+  <ul>
+    <li><strong>Data figures</strong> (slide thumbnail, tissue mask, patch grid, mpMRI sequences,
+    Kaplan-Meier curves, attention heatmaps) were generated by this course's notebooks from
+    CHIMERA data.</li>
+    <li><strong>Schematic diagrams</strong> (pipeline and architecture overviews, censoring
+    types) were prepared by the author for this course.</li>
+    <li><strong>Two figures are reproduced from published papers</strong>, cited in place: the
+    fusion-taxonomy figure from Kline et al., "Multimodal machine learning in precision health,"
+    <em>npj Digital Medicine</em> 5, 171 (2022),
+    <a href="https://doi.org/10.1038/s41746-022-00712-8" target="_blank" rel="noopener">doi:10.1038/s41746-022-00712-8</a>;
+    and the glioma classification examples from "The 2021 WHO Classification for Gliomas and
+    Implications on Imaging Diagnosis: Part 1," <em>J. Magn. Reson. Imaging</em> 58(3), 677–689
+    (2023),
+    <a href="https://doi.org/10.1002/jmri.28743" target="_blank" rel="noopener">doi:10.1002/jmri.28743</a>
+    (CC BY-NC-ND 4.0).</li>
+  </ul>
+
+  <h2>Citing this course</h2>
+  <p>If this material is useful in your own work, please cite the original dataset and the
+  reference implementations above. The course itself lives at
+  <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">github.com/yws0322/minicourse-multimodal</a>.</p>
+
+  <div id="page-nav-root" class="page-nav"></div>
+  <script src="../assets/pagenav.js" data-base="../" data-active="09"></script>
+</main>
+
+<footer class="site-footer">
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="./">Credits &amp; AI use</a>
+</footer>
+</body>
+</html>

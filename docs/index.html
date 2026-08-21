@@ -17,7 +17,7 @@
   <div class="hero">
     <div class="eyebrow">Minicourse</div>
     <h1>A Practical Guide to Multimodal Learning<br>for Disease Classification &amp; Survival Prediction</h1>
-    <p class="subtitle">Whole-slide pathology + mpMRI + clinical records, fused three different ways,<br>
+    <p class="subtitle">Whole-slide pathology + mpMRI + clinical records, fused three ways,<br>
     to predict prostate cancer biochemical recurrence.</p>
   </div>
 
@@ -27,12 +27,11 @@
   </figure>
 
   <p class="lede">
-    This course walks through an entire multimodal pipeline end to end: preparing three very
-    different data modalities, building encoders for each, comparing three ways of fusing them,
-    training with a censoring-aware survival objective, and evaluating with the visualizations
-    that make a model's predictions inspectable rather than opaque. Every section pairs a
-    written explanation with the real, runnable code behind it, and links to a companion
-    notebook you can open directly in Colab.
+    This course covers a full multimodal pipeline: preparing three very different data
+    modalities, building an encoder for each, comparing three ways of fusing them, training with
+    a censoring-aware survival objective, and evaluating the result with metrics and figures.
+    Each section pairs a written explanation with the code behind it and links to a companion
+    notebook you can open in Colab.
   </p>
 
   <h2>Course Contents</h2>
@@ -45,16 +44,17 @@
     <li><a href="06-evaluation-visualization/"><span class="toc-num">06</span><span class="toc-body"><strong>Evaluation &amp; Visualization</strong><span>AUROC/C-index comparisons, Kaplan-Meier curves, attention heatmaps</span></span></a></li>
     <li><a href="07-conclusion/"><span class="toc-num">07</span><span class="toc-body"><strong>Conclusion</strong><span>Takeaways, limitations, and where to go next</span></span></a></li>
     <li><a href="08-quiz/"><span class="toc-num">08</span><span class="toc-body"><strong>Quiz</strong><span>Check your understanding</span></span></a></li>
+    <li><a href="09-credits/"><span class="toc-num">09</span><span class="toc-body"><strong>Credits &amp; AI Use</strong><span>Dataset, reference code, and where AI assistance was used</span></span></a></li>
   </ul>
 
   <h2>Notebooks</h2>
-  <p>Each stage of the pipeline has a companion Jupyter notebook — click any card to open it
+  <p>Each stage of the pipeline has a companion Jupyter notebook. Click any card to open it
   directly in Colab.</p>
-  <div class="callout"><strong>Colab is fine for reading — but run this on a server if you can.</strong>
-  Whole-slide images are gigapixel files, so the dataset is large, patch extraction and
-  feature extraction are I/O- and GPU-heavy, and training runs long. Colab's disk, session
-  timeouts, and shared GPUs make a full pass painful. Cloning the repo onto a machine or cluster
-  with real storage and a GPU is the recommended route:
+  <div class="callout"><strong>Colab works for reading, but run this on a server if you can.</strong>
+  Whole-slide images are gigapixel files: the dataset is large, patch and feature extraction are
+  I/O- and GPU-heavy, and training runs long. Colab's disk limits, session timeouts, and shared
+  GPUs make a full pass difficult. Clone the repo onto a machine or cluster with enough storage
+  and a GPU instead:
   <pre><code>git clone https://github.com/yws0322/minicourse-multimodal.git
 cd minicourse-multimodal
 uv sync</code></pre></div>
@@ -69,7 +69,7 @@ uv sync</code></pre></div>
 </main>
 
 <footer class="site-footer">
-  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · Edited with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="09-credits/">Credits &amp; AI use</a>
 </footer>
 </body>
 </html>

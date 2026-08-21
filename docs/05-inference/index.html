@@ -16,8 +16,8 @@
   <div class="eyebrow">05 · Inference</div>
   <h1>From Slide-Level Output Back to a Patient</h1>
   <p class="lede">Every checkpoint from <a href="../04-training-protocols/">training</a> was
-  optimized slide-by-slide. Inference has to do the reverse: run the model over a patient's
-  slides, then merge those predictions back into one answer for that patient.</p>
+  optimized slide by slide. Inference works the other way round: run the model over a patient's
+  slides, then merge those predictions into one answer for that patient.</p>
 
   <a class="colab-badge" href="https://colab.research.google.com/github/yws0322/minicourse-multimodal/blob/main/notebooks/05_inference_evaluation.ipynb" target="_blank" rel="noopener">
     <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="">
@@ -25,9 +25,9 @@
   </a>
 
   <h2>Step 1 · Run inference over held-out slides</h2>
-  <p>The dataset shape is identical to training — one row per (patient, slide) — but now it's a
-  pure forward pass, with <code>patient_id</code> carried through so predictions can be regrouped
-  afterwards:</p>
+  <p>The dataset shape is identical to training, one row per (patient, slide), but this is a
+  pure forward pass, with <code>patient_id</code> carried through so that predictions can be
+  regrouped afterwards:</p>
   <pre><code>@torch.no_grad()
 def run_inference(model, loader, task: str) -> pd.DataFrame:
     """One row per slide: patient_id, ground truth, and the model's raw output."""
@@ -49,9 +49,9 @@ def run_inference(model, loader, task: str) -> pd.DataFrame:
   <p class="code-caption">notebooks/05_inference_evaluation.ipynb — Step 1</p>
 
   <h2>Step 2 · Aggregate slide-level predictions to patient level</h2>
-  <p>The aggregation rule differs by task, and deliberately works on <strong>probabilities and
-  risk scores, never raw logits</strong> — averaging a hazard logit isn't meaningful the way
-  averaging a probability or a risk score is:</p>
+  <p>The aggregation rule differs by task, and works on <strong>probabilities and risk scores,
+  never raw logits</strong>: averaging a hazard logit does not mean what averaging a probability
+  or a risk score means.</p>
   <div class="grid cols-2">
     <div class="card">
       <h3>Classification</h3>
@@ -78,9 +78,9 @@ def aggregate_survival(slide_preds: pd.DataFrame) -> pd.DataFrame:
   <p class="code-caption">notebooks/05_inference_evaluation.ipynb — Step 2</p>
 
   <h2>Step 3 · Metrics</h2>
-  <p>With one row per patient, classification gets three metrics — AUROC off the continuous
-  <code>mean_prob</code>, plus balanced accuracy and F1 off the discrete <code>majority_vote</code>
-  label — and survival gets the concordance index:</p>
+  <p>With one row per patient, classification gets three metrics (AUROC from the continuous
+  <code>mean_prob</code>, balanced accuracy and F1 from the discrete <code>majority_vote</code>
+  label) and survival gets the concordance index:</p>
   <pre><code>def evaluate_classification(patient_preds):
     y_true = patient_preds["y_event"]
     return {
@@ -93,15 +93,15 @@ def evaluate_survival(patient_preds):
     return concordance_index(patient_preds["y_time"], patient_preds["mean_risk"], patient_preds["y_event"])</code></pre>
 
   <h2>Step 4 · Out-of-fold evaluation</h2>
-  <p>Every fold's checkpoint is scored <em>only</em> on the patients it never trained on — its
-  own validation fold — before all folds' patients are combined into one overall metric per
-  (fusion, task) pair. This is what makes the final numbers in
-  <a href="../06-evaluation-visualization/">Evaluation &amp; Visualization</a> trustworthy
-  rather than optimistic.</p>
+  <p>Every fold's checkpoint is scored <em>only</em> on the patients it never trained on, its own
+  validation fold. All folds' patients are then combined into one overall metric per
+  (fusion, task) pair. That is what keeps the final numbers in
+  <a href="../06-evaluation-visualization/">Evaluation &amp; Visualization</a> from being
+  optimistic.</p>
 
   <div class="callout">
     This out-of-fold, patient-level table is also the input to the risk-group stratification in
-    <a href="../06-evaluation-visualization/">Evaluation &amp; Visualization</a> — computed
+    <a href="../06-evaluation-visualization/">Evaluation &amp; Visualization</a>, computed
     downstream of these aggregated predictions, never on raw slide-level output.
   </div>
 
@@ -110,7 +110,7 @@ def evaluate_survival(patient_preds):
 </main>
 
 <footer class="site-footer">
-  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · Edited with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="../09-credits/">Credits &amp; AI use</a>
 </footer>
 </body>
 </html>

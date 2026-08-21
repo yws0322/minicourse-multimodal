@@ -8,6 +8,7 @@
     { id: "06", slug: "06-evaluation-visualization", title: "Evaluation & Visualization" },
     { id: "07", slug: "07-conclusion", title: "Conclusion" },
     { id: "08", slug: "08-quiz", title: "Quiz" },
+    { id: "09", slug: "09-credits", title: "Credits & AI Use" },
   ];
 
   window.COURSE_SECTIONS = SECTIONS;

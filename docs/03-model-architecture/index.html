@@ -14,11 +14,11 @@
 
 <main>
   <div class="eyebrow">03 · Model Architecture</div>
-  <h1>Three Encoders, One Attention Pool, Three Ways to Fuse</h1>
+  <h1>Per-Modality Encoders and Three Ways to Fuse Them</h1>
   <p class="lede">Each modality gets its own encoder that turns raw data into a fixed-length
-  embedding. What differs between the three architectures in this course is only <em>how</em>
-  those embeddings get combined — everything else (the pooling method, the prediction head) is
-  held identical, so the comparison isolates the fusion mechanism itself.</p>
+  embedding. The three architectures in this course differ only in <em>how</em> those embeddings
+  are combined: the pooling method and the prediction head are identical in all three, so the
+  comparison isolates the fusion mechanism.</p>
 
   <div class="colab-badges">
     <a class="colab-badge" href="https://colab.research.google.com/github/yws0322/minicourse-multimodal/blob/main/notebooks/02_feature_extraction.ipynb" target="_blank" rel="noopener">
@@ -33,7 +33,7 @@
 
   <figure class="fig fig-lg">
     <img src="../assets/images/architecture-overview.png" alt="A whole-slide image, a 3D MRI with the prostate mask overlaid, and a clinical data record each feed a dedicated feature extractor (WSI, MRI, clinical), whose outputs all enter one fusion model that produces two predictions: biochemical recurrence (0 or 1) and a risk score with time-to-event.">
-    <figcaption>The whole architecture: three modalities, three encoders, one fusion model, two prediction outputs.</figcaption>
+    <figcaption>The full architecture: three modalities, three encoders, one fusion model, two prediction outputs.</figcaption>
   </figure>
 
   <h2>Step 1 · Per-modality Encoders</h2>
@@ -52,7 +52,7 @@
     </div>
     <div class="card">
       <h3>Tabular Encoder</h3>
-      <p>The clinical feature vector needs no learned encoder — it's already a fixed
+      <p>The clinical feature vector needs no learned encoder: it is already a fixed
       22-dimensional numeric vector (see <a href="../02-data-preparation/">Data Preparation</a>),
       used directly by every fusion strategy.</p>
     </div>
@@ -82,14 +82,14 @@ def extract_patch_embeddings(wsi_path, coords, patch_size, patch_level, model, t
         embeddings.append(captured["last_block"][:, 0, :].cpu().numpy())  # CLS token, last block
     handle.remove()
     return np.concatenate(embeddings, axis=0)</code></pre>
-  <p class="code-caption">notebooks/02_feature_extraction.ipynb — Step 1. Unlike deeper feature-aggregation
-  schemes that pool several intermediate transformer layers, this course keeps it to one: the
-  final block's embedding, per patch.</p>
+  <p class="code-caption">notebooks/02_feature_extraction.ipynb — Step 1. Deeper feature-aggregation
+  schemes pool several intermediate transformer layers; this course uses only the final block's
+  embedding, one per patch.</p>
 
   <h2>Step 2 · MIL Pooling — ABMIL</h2>
-  <p>A whole-slide image doesn't give the model one vector — it gives a <em>bag</em> of hundreds
-  to thousands of patch embeddings. Attention-based multiple-instance learning (ABMIL) turns that
-  variable-size bag into one fixed vector, by learning which patches matter most instead of
+  <p>A whole-slide image produces a <em>bag</em> of hundreds to thousands of patch embeddings
+  rather than a single vector. Attention-based multiple-instance learning (ABMIL) collapses that
+  variable-size bag into one fixed vector by learning which patches matter most, instead of
   averaging them uniformly:</p>
   <pre><code>class ABMIL(nn.Module):
     """Attention-based MIL pooling: a bag of N patch embeddings -> one bag-level vector,
@@ -106,12 +106,12 @@ def extract_patch_embeddings(wsi_path, coords, patch_size, patch_level, model, t
         attn_weights = F.softmax(attn_scores, dim=0)  # (N, 1)
         return (attn_weights * x).sum(dim=0)          # (D,)</code></pre>
   <p class="code-caption">src/fusion_models.py — every fusion strategy below pools WSI patches
-  with this exact same module, so WSI pooling quality is held constant across the comparison.</p>
+  with this same module, so pooling quality stays constant across the comparison.</p>
 
   <h2>Step 3 · Prediction Head</h2>
-  <p>Every fusion strategy also shares the same head architecture — a 3-layer MLP — for
-  <em>both</em> downstream tasks. Only the output dimension changes: one logit for
-  classification, one hazard logit per discrete time bin for survival.</p>
+  <p>Every fusion strategy also shares the same head, a 3-layer MLP, for <em>both</em>
+  downstream tasks. Only the output dimension changes: one logit for classification, one hazard
+  logit per discrete time bin for survival.</p>
   <pre><code>class PredictionHead(nn.Module):
     def __init__(self, input_dim: int, output_dim: int, hidden_dim: int = 64):
         super().__init__()
@@ -130,14 +130,14 @@ def build_task_head(input_dim, task, num_time_bins=15):
     return PredictionHead(input_dim, output_dim=num_time_bins)  # task == "survival"</code></pre>
 
   <h2>Step 4 · Three Fusion Strategies</h2>
-  <p>With the shared building blocks fixed, here's what actually changes between the three
-  architectures — <em>where</em> and <em>how</em> the three modalities meet.</p>
+  <p>With the shared building blocks fixed, what changes between the three architectures is
+  <em>where</em> and <em>how</em> the modalities meet.</p>
 
   <h3>Early Fusion</h3>
-  <p>Concatenate everything <em>before</em> any joint modeling, then let one shared trunk do the
-  work. Since WSI (1536-dim) and MRI (2048-dim) would otherwise dwarf the 22-dim clinical vector
-  by sheer feature count, each modality vector is L2-normalized before concatenation; the fused
-  vector is then BatchNorm'd as a single block.</p>
+  <p>Concatenate everything <em>before</em> any joint modeling, and let a single shared trunk do
+  the modeling. WSI (1536-dim) and MRI (2048-dim) would otherwise dwarf the 22-dim clinical vector
+  by feature count alone, so each modality vector is L2-normalized before concatenation, and the
+  fused vector is BatchNorm'd as one block.</p>
   <pre><code>class EarlyFusionModel(nn.Module):
     def __init__(self, wsi_dim=1536, mri_dim=2048, clinical_dim=22, hidden_dim=256,
                  task="classification", num_time_bins=15):
@@ -162,8 +162,8 @@ def build_task_head(input_dim, task, num_time_bins=15):
   <h3>Intermediate Fusion</h3>
   <p>Each modality first gets its own projection into a shared 256-dim space, then one round of
   self-attention lets the three modality tokens attend to each other before mean pooling. One
-  attention pass is enough to demonstrate what "intermediate" fusion means — a deeper transformer
-  stack would push this model's parameter count far past the other two on a ~95-patient cohort.</p>
+  attention pass is enough to show what "intermediate" fusion means; a deeper transformer stack
+  would push this model's parameter count far past the other two on a ~95-patient cohort.</p>
   <pre><code>class IntermediateFusionModel(nn.Module):
     def __init__(self, wsi_dim=1536, mri_dim=2048, clinical_dim=22, shared_dim=256,
                  task="classification", num_time_bins=15):
@@ -186,9 +186,9 @@ def build_task_head(input_dim, task, num_time_bins=15):
         return self.head(tokens.mean(dim=1))</code></pre>
 
   <h3>Late Fusion</h3>
-  <p>Each modality gets a fully independent prediction head — they never share an intermediate
-  representation. The three independent predictions are combined only at the very end, through a
-  learned per-modality weight.</p>
+  <p>Each modality gets its own prediction head and never shares an intermediate representation
+  with the others. The three predictions are combined only at the very end, through a learned
+  per-modality weight.</p>
   <pre><code>class LateFusionModel(nn.Module):
     def __init__(self, wsi_dim=1536, mri_dim=2048, clinical_dim=22,
                  task="classification", num_time_bins=15):
@@ -208,15 +208,15 @@ def build_task_head(input_dim, task, num_time_bins=15):
   <h2>Side by Side</h2>
   <table>
     <tr><th>Strategy</th><th>Where modalities meet</th><th>Shared params across modalities?</th></tr>
-    <tr><td>Early</td><td>Before any modeling — raw (normalized) concatenation</td><td>Yes — one trunk</td></tr>
-    <tr><td>Intermediate</td><td>Mid-network — projected tokens, one self-attention pass</td><td>Partial — separate projections, shared attention</td></tr>
-    <tr><td>Late</td><td>Only at the output — weighted sum of independent predictions</td><td>No — fully independent heads</td></tr>
+    <tr><td>Early</td><td>Before any modeling: normalized concatenation</td><td>Yes, one trunk</td></tr>
+    <tr><td>Intermediate</td><td>Mid-network: projected tokens, one self-attention pass</td><td>Partly: separate projections, shared attention</td></tr>
+    <tr><td>Late</td><td>Only at the output: weighted sum of independent predictions</td><td>No, fully independent heads</td></tr>
   </table>
 
   <div class="callout">
     All three architectures are parameter-count-matched at the fusion stage on purpose, so that
-    differences observed in <a href="../06-evaluation-visualization/">Evaluation</a> reflect the
-    fusion mechanism, not one model simply having more capacity than another.
+    differences in <a href="../06-evaluation-visualization/">Evaluation</a> reflect the fusion
+    mechanism rather than one model having more capacity than another.
   </div>
 
   <div id="page-nav-root" class="page-nav"></div>
@@ -224,7 +224,7 @@ def build_task_head(input_dim, task, num_time_bins=15):
 </main>
 
 <footer class="site-footer">
-  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · Edited with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="../09-credits/">Credits &amp; AI use</a>
 </footer>
 </body>
 </html>

@@ -15,9 +15,9 @@
 <main>
   <div class="eyebrow">04 · Training Protocols</div>
   <h1>Training Three Fusion Strategies Across Two Tasks</h1>
-  <p class="lede">6 models to train — 3 fusion strategies × 2 tasks — each across every
-  cross-validation fold. The trickiest part isn't the training loop itself, it's how patients
-  with a variable number of WSI slides get turned into training rows.</p>
+  <p class="lede">Six models to train (3 fusion strategies × 2 tasks), each across every
+  cross-validation fold. The training loop itself is ordinary; the part that needs care is how
+  patients with a variable number of WSI slides become training rows.</p>
 
   <a class="colab-badge" href="https://colab.research.google.com/github/yws0322/minicourse-multimodal/blob/main/notebooks/04_train.ipynb" target="_blank" rel="noopener">
     <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="">
@@ -26,8 +26,8 @@
 
   <h2>Slide-level training rows</h2>
   <p>A patient can contribute 1 to 12 WSI slides. Rather than merging a patient's slides inside
-  the model, every slide becomes its own independent training row — that patient's label (and
-  MRI/clinical vectors) are simply copied onto each of their slides:</p>
+  the model, every slide becomes its own training row, with that patient's label and MRI/clinical
+  vectors copied onto each slide:</p>
   <pre><code>class SlideLevelDataset(Dataset):
     """One row per (patient, slide). A patient's MRI/clinical vectors and label are
     repeated across every one of their slides."""
@@ -50,36 +50,36 @@
             "y_time": torch.tensor(label["time_to_follow-up/BCR"], dtype=torch.float32),
             "y_event": torch.tensor(label["BCR"], dtype=torch.float32),
         }</code></pre>
-  <p class="code-caption">notebooks/04_train.ipynb — Step 2. Training itself is entirely
-  slide-level; patient-level results only get computed later, at evaluation time — see
+  <p class="code-caption">notebooks/04_train.ipynb — Step 2. Training is entirely slide-level;
+  patient-level results are computed later, at evaluation time. See
   <a href="../05-inference/">Inference</a>.</p>
 
   <div class="callout">
     Because a patient's slides are independent rows sharing one label, the model architectures
     in <a href="../03-model-architecture/">Model Architecture</a> need no multi-slide-specific
-    code at all — each still just takes one WSI bag per batch row, exactly as before.
+    code: each still takes one WSI bag per batch row.
   </div>
 
   <h2>The survival objective</h2>
-  <p>Classification trains with ordinary <code>BCEWithLogitsLoss</code>. Survival needs
-  something that can use <em>both</em> event patients and censored patients: continuous
-  follow-up time is first discretized into fixed-width bins, then a discrete-time negative
-  log-likelihood loss scores the observed bin's likelihood — the event-hazard term if BCR
-  occurred, the still-surviving term if the patient was censored.</p>
+  <p>Classification trains with ordinary <code>BCEWithLogitsLoss</code>. Survival needs a loss
+  that can use <em>both</em> event patients and censored patients: continuous follow-up time is
+  first discretized into fixed-width bins, then a discrete-time negative log-likelihood loss
+  scores the observed bin's likelihood, using the event-hazard term if BCR occurred and the
+  still-surviving term if the patient was censored.</p>
 
   <h3>Discretizing the time axis</h3>
-  <p>The survival head doesn't regress a single number. It emits one logit per time bin — 15 of
-  them here — after the continuous follow-up time is bucketed into equal-width intervals spanning
+  <p>The survival head does not regress a single number. It emits one logit per time bin (15 of
+  them here), after the continuous follow-up time is bucketed into equal-width intervals spanning
   <em>0</em> to the longest follow-up in the training set. Each logit, passed through a sigmoid,
   is a <strong>discrete hazard</strong>: the conditional probability that recurrence happens in
-  that bin given the patient made it that far.</p>
+  that bin given that the patient made it that far.</p>
   <div class="formula-wrap">
     <div class="formula">
       <span><em>h</em><sub><em>i,k</em></sub> = &sigma;(<em>z</em><sub><em>i,k</em></sub>) = <em>P</em>(recurrence in bin <em>k</em> | survived past bin <em>k</em>&minus;1)</span>
     </div>
   </div>
-  <p>Chaining the per-bin survival probabilities gives the survival curve — the probability of
-  reaching the end of bin <em>k</em> event-free. That's the <code>cumprod</code> in the code, with
+  <p>Chaining the per-bin survival probabilities gives the survival curve: the probability of
+  reaching the end of bin <em>k</em> event-free. That is the <code>cumprod</code> in the code, with
   <em>S</em><sub><em>i</em>,0</sub> = 1 prepended (everyone is event-free before the first bin):</p>
   <div class="formula-wrap">
     <div class="formula">
@@ -103,7 +103,7 @@
     </div>
     <p>where:</p>
     <ul>
-      <li><em>N</em> is the number of rows in the batch (slide-level rows, not patients — see above)</li>
+      <li><em>N</em> is the number of rows in the batch (slide-level rows, not patients; see above)</li>
       <li><em>y<sub>i</sub></em> is the discretized bin index of patient <em>i</em>'s event or censoring time</li>
       <li><em>e<sub>i</sub></em> is the event indicator: 1 if BCR was observed, 0 if the patient was censored</li>
       <li><em>h<sub>i,k</sub></em> is the predicted hazard for bin <em>k</em>, <em>S<sub>i,k</sub></em> the corresponding survival probability</li>
@@ -120,21 +120,21 @@
     <em>S</em><sub><em>i,y<sub>i</sub></em></sub>: survived through bin <em>y<sub>i</sub></em>, with
     no claim about what happened afterwards.</li>
   </ul>
-  <p>That second term is the whole reason for using this loss instead of plain binary
-  cross-entropy. A censored patient is not a negative example — treating "no recurrence recorded
-  by month 40" as "no recurrence" throws away the fact that the observation simply stopped, and
-  biases the model optimistic. Here every censored patient still trains the model, just on a
-  weaker statement.</p>
+  <p>That second term is the reason for using this loss instead of plain binary cross-entropy.
+  A censored patient is not a negative example. Treating "no recurrence recorded by month 40" as
+  "no recurrence" discards the fact that observation stopped there, and biases the model
+  optimistic. With this loss every censored patient still trains the model, on a weaker
+  statement.</p>
   <div class="callout">
-    <strong>Two implementation details</strong> that matter for stability. Bins are
-    <em>equal-width</em> over <em>[0, max training follow-up]</em>, not empirical quantiles — with
-    a ~95-patient cohort, quantile bins are noisy, and any time beyond the last edge is clamped
-    into the final bin. And every probability is clamped to a floor of 10<sup>&minus;7</sup>
-    before the logarithm, since a confidently-zero hazard or survival would otherwise send the
-    loss to infinity.
+    <strong>Two implementation details</strong> matter for stability. Bins are
+    <em>equal-width</em> over <em>[0, max training follow-up]</em> rather than empirical
+    quantiles, since quantile bins are noisy on a ~95-patient cohort; any time beyond the last
+    edge is clamped into the final bin. Every probability is also clamped to a floor of
+    10<sup>&minus;7</sup> before the logarithm, because a confidently-zero hazard or survival
+    would send the loss to infinity.
   </div>
   <p>At inference the same per-bin hazards become a single risk score by summing the survival
-  curve and negating it (<code>-survival.sum()</code>) — a longer expected event-free span means
+  curve and negating it (<code>-survival.sum()</code>): a longer expected event-free span means
   lower risk. That scalar is what the C-index ranks, and what gets averaged across a patient's
   slides in <a href="../05-inference/">Inference</a>.</p>
   <pre><code>def discretize_time(time, num_bins, max_time, device):
@@ -164,8 +164,8 @@ class NLLLoss(nn.Module):
   <p class="code-caption">src/fusion_models.py</p>
 
   <h2>The training loop</h2>
-  <p>All 3 fusion strategies × 2 tasks × every CV fold are trained the same way — Adam, a fixed
-  learning rate, and the best-val-loss checkpoint kept per (fusion, task, fold):</p>
+  <p>All 3 fusion strategies × 2 tasks × every CV fold are trained the same way: Adam, a fixed
+  learning rate, and the best-val-loss checkpoint kept per (fusion, task, fold).</p>
   <pre><code>FUSION_CLASSES = {"early": EarlyFusionModel, "intermediate": IntermediateFusionModel, "late": LateFusionModel}
 TASKS = ["classification", "survival"]
 NUM_TIME_BINS, BATCH_SIZE, NUM_EPOCHS, LEARNING_RATE = 15, 8, 30, 1e-4
@@ -206,7 +206,7 @@ for fusion_name, ModelClass in FUSION_CLASSES.items():
 </main>
 
 <footer class="site-footer">
-  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · Edited with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="../09-credits/">Credits &amp; AI use</a>
 </footer>
 </body>
 </html>

@@ -30,25 +30,26 @@
     </a>
   </div>
 
-  <p>Task 1 asks a model to combine three inputs per patient — a T2-weighted MRI scan, an ADC map,
-  and a high-b-value diffusion scan (all part of the same mpMRI exam), a 3D whole-slide pathology
-  scan, and a structured clinical record — and predict whether biochemical recurrence will occur.
-  Each modality passes through its own pretrained encoder before the resulting representations are
+  <p>Task 1 gives a model three inputs per patient: an mpMRI exam (a T2-weighted scan, an ADC
+  map, and a high-b-value diffusion scan), one or more H&amp;E whole-slide images, and a structured
+  clinical record. From those it has to predict whether biochemical recurrence will occur. Each
+  modality passes through its own pretrained encoder before the resulting representations are
   combined and mapped to a recurrence prediction.</p>
 
   <h2>Environment Setup</h2>
   <div class="callout"><strong>Run this on a server, not in Colab, if you have the option.</strong>
-  Every notebook opens in Colab, which is convenient for reading along — but whole-slide images are
-  gigapixel files, so the raw dataset is large, patch and feature extraction are I/O- and GPU-heavy,
-  and training runs long. Colab's disk limits, session timeouts, and shared GPUs make a real
-  end-to-end pass painful. Prefer cloning
+  Every notebook opens in Colab, which is convenient for reading along. A real end-to-end pass is
+  another matter: whole-slide images are gigapixel files, so the raw dataset is large, patch and
+  feature extraction are I/O- and GPU-heavy, and training runs long. Colab's disk limits, session
+  timeouts, and shared GPUs all get in the way. Clone
   <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">the repo</a>
-  onto a machine or cluster with proper storage and a GPU.</div>
+  onto a machine or cluster with enough storage and a GPU instead.</div>
   <p>Set up the project environment with
   <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a>. A single
-  <code>uv sync</code> installs everything the whole course needs — including
-  <code>openslide-bin</code>, which bundles a prebuilt OpenSlide C library so WSI reading needs no
-  system-level install — then register the environment as a Jupyter kernel for notebooks 01+:</p>
+  <code>uv sync</code> installs everything the course needs, including
+  <code>openslide-bin</code>, which bundles a prebuilt OpenSlide C library so that reading WSIs
+  needs no system-level install. Then register the environment as a Jupyter kernel for
+  notebooks 01 onward:</p>
   <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh   # if uv isn't installed yet
 
 git clone https://github.com/yws0322/minicourse-multimodal.git
@@ -61,16 +62,16 @@ uv run python -m ipykernel install --user \
   <h2>Downloading the Dataset</h2>
   <p><a href="https://chimera.grand-challenge.org/" target="_blank" rel="noopener">CHIMERA</a>
   Task 1 is hosted on a public, no-sign-required S3 bucket, so no credentials or challenge
-  registration are needed to pull it — only the AWS CLI
+  registration are needed to pull it, only the AWS CLI
   (<code>uv pip install awscli</code> if you don't have it):</p>
   <pre><code>aws s3 sync --no-sign-request s3://chimera-challenge/v2/task1/ data/raw/task1/</code></pre>
-  <p>The full training cohort is ~95 patients and several GB — more than a tutorial pass needs. To
-  grab a small real subset instead, name-filter the sync by patient ID:</p>
+  <p>The full training cohort is ~95 patients and several GB, more than a first pass needs. To
+  pull a small real subset instead, name-filter the sync by patient ID:</p>
   <pre><code>aws s3 sync --no-sign-request s3://chimera-challenge/v2/task1/ data/raw/task1/ \
   --exclude "*" \
   --include "*1003*" --include "*1010*" --include "*1011*" --include "*1021*" --include "*1025*"</code></pre>
   <div class="callout"><strong>Already have the dataset locally</strong> (e.g. on shared cluster
-  storage)? Skip the download and symlink it into place instead — nothing downstream cares how the
+  storage)? Skip the download and symlink it into place. Nothing downstream depends on how the
   files got there, only that <code>clinical_data/</code>, <code>pathology/images/</code>, and
   <code>radiology/images/</code> exist under <code>data/raw/task1</code>:
   <pre><code>mkdir -p data/raw
@@ -83,8 +84,8 @@ ln -s /path/to/existing/chimera/task1 data/raw/task1</code></pre></div>
 │   └── images/{patient_id}/{patient_id}_{slide}.tif   # 195 slides, H&amp;E, SVS/TIFF
 └── radiology/
     └── images/{patient_id}/{patient_id}_0001_{t2w,adc,hbv,mask}.mha</code></pre>
-  <p>Patients contribute a variable number of whole-slide images — anywhere from 1 to 12 slides
-  each — so slide count, not patient count, is the true unit of the pathology data.</p>
+  <p>Patients contribute a variable number of whole-slide images, from 1 to 12 each, so the
+  pathology data is counted in slides rather than in patients.</p>
 
   <h2>Whole Slide Images</h2>
   <ul>
@@ -99,8 +100,8 @@ ln -s /path/to/existing/chimera/task1 data/raw/task1</code></pre></div>
   </figure>
 
   <h3>Step 1 · Tissue Detection</h3>
-  <p>A WSI is mostly empty background glass — before extracting patches, we first need a mask of
-  where the actual tissue is:</p>
+  <p>A WSI is mostly empty background glass, so patch extraction needs a mask of where the
+  tissue is:</p>
   <ol>
     <li><strong>Read a thumbnail</strong> — load the WSI at low magnification.</li>
     <li><strong>Grayscale conversion.</strong></li>
@@ -113,12 +114,12 @@ ln -s /path/to/existing/chimera/task1 data/raw/task1</code></pre></div>
 
   <figure class="fig">
     <img src="../assets/images/tissue-detection.png" alt="A whole-slide image before and after tissue mask outlining, showing the mask following the tissue boundary and excluding background.">
-    <figcaption>Before / after: the tissue mask traces the actual tissue boundary, excluding background glass.</figcaption>
+    <figcaption>Before / after: the tissue mask follows the tissue boundary and excludes background glass.</figcaption>
   </figure>
 
   <h3>Step 2 · Patch Extraction (Tiling)</h3>
   <ul>
-    <li><strong>Patch size:</strong> 224×224 (matches the WSI encoder's expected input — see <a href="../03-model-architecture/">Model Architecture</a>)</li>
+    <li><strong>Patch size:</strong> 224×224 (matches the WSI encoder's expected input, see <a href="../03-model-architecture/">Model Architecture</a>)</li>
     <li><strong>Stride:</strong> non-overlapping</li>
     <li><strong>Tissue coverage filter:</strong> for each candidate patch, compute the fraction of
     pixels inside the tissue mask, and discard it if coverage &lt; 20%</li>
@@ -155,14 +156,14 @@ ln -s /path/to/existing/chimera/task1 data/raw/task1</code></pre></div>
   </figure>
 
   <h3>Toolbox</h3>
-  <p>A few open-source libraries cover most of this pipeline in practice — this course
-  implements tissue detection and tiling directly with OpenSlide so every step stays visible,
-  but these are worth knowing:</p>
+  <p>Several open-source libraries already cover most of this pipeline. This course implements
+  tissue detection and tiling directly on OpenSlide so that every step stays visible, but these
+  are worth knowing:</p>
   <div class="grid cols-2">
     <div class="card">
       <h3><a href="https://github.com/mahmoodlab/CLAM" target="_blank" rel="noopener">CLAM</a></h3>
-      <p>End-to-end WSI pipeline (tissue segmentation, patching, feature extraction, and
-      attention-based MIL classification) built for computational pathology, from the Mahmood Lab.</p>
+      <p>An end-to-end WSI pipeline from the Mahmood Lab: tissue segmentation, patching, feature
+      extraction, and attention-based MIL classification.</p>
     </div>
     <div class="card">
       <h3><a href="https://github.com/mahmoodlab/TRIDENT" target="_blank" rel="noopener">TRIDENT</a></h3>
@@ -171,14 +172,14 @@ ln -s /path/to/existing/chimera/task1 data/raw/task1</code></pre></div>
     </div>
     <div class="card">
       <h3><a href="https://github.com/TissueImageAnalytics/tiatoolbox" target="_blank" rel="noopener">TIAToolbox</a></h3>
-      <p>A general-purpose computational pathology toolbox from the TIA Centre — slide I/O, tissue
-      masking, patch extraction, and a library of pretrained models for common WSI tasks.</p>
+      <p>A general-purpose computational pathology toolbox from the TIA Centre, covering slide
+      I/O, tissue masking, patch extraction, and pretrained models for common WSI tasks.</p>
     </div>
     <div class="card">
       <h3><a href="https://openslide.org/" target="_blank" rel="noopener">OpenSlide</a></h3>
-      <p>The underlying C library (and Python bindings) most of the above are built on — reads
-      pyramidal whole-slide formats (SVS, TIFF, MRXS, ...) and provides thumbnail/region access
-      at any magnification level. This course uses it directly, via the pure-Python
+      <p>The C library (and Python bindings) most of the above are built on. It reads pyramidal
+      whole-slide formats (SVS, TIFF, MRXS, ...) and gives thumbnail and region access at any
+      magnification level. This course uses it directly, via the pure-Python
       <code>openslide-bin</code> wheel.</p>
     </div>
   </div>
@@ -187,20 +188,21 @@ ln -s /path/to/existing/chimera/task1 data/raw/task1</code></pre></div>
   <p>Each patient has <strong>3 sequences</strong> per scan:</p>
   <ul>
     <li><strong>T2W</strong> — T2-weighted anatomical imaging. Shows prostate zonal anatomy and
-    tumor location/extent — the structural reference the other two sequences are read against.</li>
+    tumor location and extent, and serves as the structural reference for reading the other two
+    sequences.</li>
     <li><strong>ADC</strong> — apparent diffusion coefficient map, sensitive to tissue cellularity.
     Lower values mean more restricted water diffusion, which correlates with denser, more
     aggressive tumor tissue.</li>
     <li><strong>HBV</strong> — high-b-value diffusion-weighted imaging, the third channel the MRI
-    encoder expects. Suppresses normal-tissue signal so the tumor stands out with higher
-    conspicuity, which helps catch small or subtle lesions.</li>
+    encoder expects. It suppresses normal-tissue signal so that the tumor stands out more clearly,
+    which helps with small or subtle lesions.</li>
   </ul>
   <p>Most scans also ship a prostate segmentation <strong>mask</strong>, used to crop each volume
   down to the relevant anatomy before it reaches the model.</p>
 
   <figure class="fig fig-full">
     <img src="../assets/images/mpmri-sequences.png" alt="T2-weighted, ADC, and high-b-value MRI slices for one patient, each with the prostate segmentation mask overlaid in red.">
-    <figcaption>The three sequences for one patient — T2W, ADC, high-b-value — with the prostate mask overlaid.</figcaption>
+    <figcaption>T2W, ADC, and high-b-value sequences for one patient, with the prostate mask overlaid.</figcaption>
   </figure>
 
   <h3>mpMRI Preprocessing</h3>
@@ -282,8 +284,8 @@ test_df["fold"] = -1  # held out, never used for cross-validation</code></pre>
 
   <div class="callout">
     Both labels feed both downstream tasks: BCR alone drives binary
-    <strong>classification</strong>, while BCR + time_to_follow-up/BCR
-    together drive censoring-aware <strong>survival analysis</strong> — see
+    <strong>classification</strong>, while BCR and time_to_follow-up/BCR together drive
+    censoring-aware <strong>survival analysis</strong>. See
     <a href="../04-training-protocols/">Training Protocols</a>.
   </div>
 
@@ -292,7 +294,7 @@ test_df["fold"] = -1  # held out, never used for cross-validation</code></pre>
 </main>
 
 <footer class="site-footer">
-  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · Edited with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="../09-credits/">Credits &amp; AI use</a>
 </footer>
 </body>
 </html>

@@ -14,11 +14,11 @@
 
 <main>
   <div class="eyebrow">06 · Evaluation &amp; Visualization</div>
-  <h1>Comparing Strategies, and Making Predictions Inspectable</h1>
-  <p class="lede">Numbers alone — AUROC, balanced accuracy, and F1 for classification; C-index for
-  survival — tell you which fusion strategy wins. Visualization is what lets you check
-  <em>why</em> — whether a model is looking at the right tissue, and whether its risk groups
-  actually separate in a way that matches clinical intuition.</p>
+  <h1>Comparing Strategies and Inspecting Predictions</h1>
+  <p class="lede">The metrics (AUROC, balanced accuracy, and F1 for classification; C-index for
+  survival) tell you which fusion strategy wins. Visualization is how you check <em>why</em>:
+  whether a model is looking at the right tissue, and whether its risk groups separate in a way
+  that matches clinical intuition.</p>
 
   <a class="colab-badge" href="https://colab.research.google.com/github/yws0322/minicourse-multimodal/blob/main/notebooks/05_inference_evaluation.ipynb" target="_blank" rel="noopener">
     <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="">
@@ -53,12 +53,12 @@ for ax in (ax_cls, ax_surv):
     ax.grid(axis="y", alpha=0.3)</code></pre>
   <p class="code-caption">notebooks/05_inference_evaluation.ipynb — Step 5. Because
   <a href="../03-model-architecture/">every strategy shares its pooling method and head
-  architecture</a>, differences here are attributable to the fusion mechanism itself.</p>
+  architecture</a>, differences here can be attributed to the fusion mechanism.</p>
 
   <h2>Kaplan-Meier risk stratification</h2>
-  <p>A continuous risk score is far more useful once patients are split into discrete groups.
-  Here, the highest-risk 20% of patients become the "high risk" group and everyone else is "low
-  risk":</p>
+  <p>A continuous risk score becomes easier to act on once patients are split into discrete
+  groups. Here the highest-risk 20% of patients become the "high risk" group, and everyone else
+  is "low risk":</p>
   <pre><code>def add_tiny_noise(x: np.ndarray, seed: int = 42) -> np.ndarray:
     """Breaks ties -- otherwise many patients can land exactly on the threshold when
     risk scores repeat."""
@@ -76,14 +76,14 @@ def stratify_by_risk(patient_preds: pd.DataFrame, q: float = 0.2) -> pd.DataFram
 
   <div class="callout warn">
     <strong>Why a quantile split, not a fixed risk-score cutoff?</strong> Risk scores from
-    different fusion strategies (or different training runs) aren't on a shared, calibrated
-    scale — a "risk of 2.3" means something different for two different models. A quantile split
-    only asks the model to rank patients correctly relative to each other, which is exactly what
-    the concordance index already rewards it for doing.
+    different fusion strategies (or different training runs) are not on a shared, calibrated
+    scale: a "risk of 2.3" means something different for two different models. A quantile split
+    only asks the model to rank patients relative to each other, which is what the concordance
+    index already measures.
   </div>
 
   <p>For the best-performing survival model, the resulting high/low risk groups get their own
-  survival curves — with confidence bands and a log-rank test for whether the two groups are
+  survival curves, with confidence bands and a log-rank test for whether the two groups are
   statistically distinguishable:</p>
   <pre><code>def km_with_ci(times, events, timeline):
     kmf = KaplanMeierFitter()
@@ -101,19 +101,19 @@ ax.fill_between(timeline, lo_lo, lo_hi, color="#4caf82", alpha=0.2)
 ax.plot(timeline, surv_hi, color="#e05a5a", label="High risk")
 ax.fill_between(timeline, hi_lo, hi_hi, color="#e05a5a", alpha=0.2)
 ax.set_title(f"log-rank p = {p_value:.2e}")</code></pre>
-  <p>A small p-value here means the model's risk score isn't just ranking patients correctly on
-  average (which C-index already measures) — the two groups it produces have visibly different,
+  <p>A small p-value says more than that patients are ranked correctly on average, which the
+  C-index already measures: the two groups the model produces have visibly different,
   statistically distinguishable survival curves.</p>
 
   <figure class="fig">
     <img src="../assets/images/km-stratification.png" alt="Kaplan-Meier survival curves for the high-risk and low-risk groups, with confidence bands, showing a log-rank p-value of 2.32e-18.">
-    <figcaption>High-risk (red) vs. low-risk (green) survival curves for one fusion strategy — the gap between them is what the log-rank test is checking for statistical significance.</figcaption>
+    <figcaption>High-risk (red) vs. low-risk (green) survival curves for one fusion strategy; the log-rank test checks whether the gap between them is statistically significant.</figcaption>
   </figure>
 
   <h2>ABMIL attention — which patches drove the prediction?</h2>
-  <p>The same attention weights ABMIL used to pool a WSI's patches into one vector double as an
-  interpretability signal. Overlaying them back onto the slide thumbnail shows which regions the
-  model actually weighted most heavily:</p>
+  <p>The attention weights ABMIL used to pool a WSI's patches into one vector also serve as an
+  interpretability signal. Overlaid on the slide thumbnail, they show which regions the model
+  weighted most heavily:</p>
   <pre><code>@torch.no_grad()
 def extract_abmil_attention(model, wsi_features):
     attn_scores = model.abmil.attention(wsi_features.to(DEVICE))
@@ -132,13 +132,12 @@ def visualize_abmil_attention(patient_id, slide_id, attention, coords, patch_siz
 
   <figure class="fig">
     <img src="../assets/images/abmil-attention-heatmap.png" alt="Two of the same patient's whole-slide images, each with an ABMIL attention heatmap overlaid, showing warm-colored high-attention regions concentrated over specific tissue areas.">
-    <figcaption>ABMIL attention overlaid on two of one patient's slides — the warm (red/yellow) regions are the patches the model weighted most heavily when forming its prediction.</figcaption>
+    <figcaption>ABMIL attention overlaid on two of one patient's slides. The warm (red/yellow) regions are the patches the model weighted most heavily when forming its prediction.</figcaption>
   </figure>
 
   <div class="callout">
-    The ABMIL heatmap turns a single risk score into inspectable evidence: <em>which patch</em>
-    the model actually weighted most heavily, overlaid directly on the slide a reviewer would
-    already be looking at.
+    The ABMIL heatmap adds evidence to a single risk score: <em>which patches</em> the model
+    weighted most heavily, overlaid on the slide a reviewer would already be looking at.
   </div>
 
   <div id="page-nav-root" class="page-nav"></div>
@@ -146,7 +145,7 @@ def visualize_abmil_attention(patient_id, slide_id, attention, coords, patch_siz
 </main>
 
 <footer class="site-footer">
-  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · Edited with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>
+  Minicourse Multimodal · <a href="https://github.com/yws0322/minicourse-multimodal" target="_blank" rel="noopener">Source on GitHub</a> · <a href="../09-credits/">Credits &amp; AI use</a>
 </footer>
 </body>
 </html>
