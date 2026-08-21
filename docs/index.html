@@ -27,11 +27,32 @@
   </figure>
 
   <p class="lede">
-    This course covers a full multimodal pipeline: preparing three very different data
-    modalities, building an encoder for each, comparing three ways of fusing them, training with
-    a censoring-aware survival objective, and evaluating the result with metrics and figures.
-    Each section pairs a written explanation with the code behind it and links to a companion
-    notebook you can open in Colab.
+    Multimodal learning is now standard in computational pathology and radiology papers, but most
+    tutorials stop at a single fixed architecture, which leaves learners without a feel for the
+    design choices that matter. This minicourse works through one complete multimodal pipeline on
+    real data, with every step readable and runnable.
+  </p>
+
+  <p>
+    The dataset is the <a href="https://chimera.grand-challenge.org/" target="_blank" rel="noopener">CHIMERA
+    challenge</a> Task 1 cohort: 95 prostate cancer patients with H&amp;E whole-slide images,
+    multiparametric MRI, and structured clinical records, labeled for biochemical recurrence after
+    prostatectomy. The course covers tissue detection and tissue-filtered patch extraction from
+    gigapixel slides; per-modality encoding; attention-based multiple-instance learning for
+    pooling patch bags; and three fusion strategies (early, intermediate, and late) implemented
+    side by side, with pooling and prediction head held identical so that the comparison isolates
+    the fusion mechanism. The same models are trained for two tasks, binary classification and
+    censoring-aware survival analysis, then aggregated to the patient level and evaluated with
+    AUROC and the concordance index alongside Kaplan-Meier stratification and ABMIL attention
+    heatmaps.
+  </p>
+
+  <p>
+    Six Jupyter notebooks, each openable in Colab, pair with the nine sections below, which carry
+    the worked explanations, derivations, and figures. The course is a teaching rebuild of the
+    author's <a href="https://github.com/bowang-lab/HIMF-Surv" target="_blank" rel="noopener">HIMF-Surv</a>
+    implementation; <a href="09-credits/">Credits &amp; AI Use</a> lists the dataset, the code
+    this builds on, and where AI assistance was used.
   </p>
 
   <h2>Course Contents</h2>

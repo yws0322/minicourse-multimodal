@@ -1,9 +1,12 @@
 # Minicourse: Multimodal Learning for Disease Classification & Survival Prediction
 
-A step-by-step tutorial for building a multimodal prediction pipeline — H&E whole-slide images
-(WSI) + multiparametric MRI (mpMRI) + structured clinical records — for prostate cancer
-biochemical recurrence (BCR), on the
-[CHIMERA challenge](https://chimera.grand-challenge.org/) Task 1 dataset.
+Multimodal learning is now standard in computational pathology and radiology papers, but most
+tutorials stop at a single fixed architecture, which leaves learners without a feel for the design
+choices that matter. This minicourse works through one complete multimodal pipeline on real data,
+with every step readable and runnable: H&E whole-slide images (WSI) + multiparametric MRI (mpMRI) +
+structured clinical records, predicting prostate cancer biochemical recurrence (BCR) on the
+[CHIMERA challenge](https://chimera.grand-challenge.org/) Task 1 cohort (95 patients, labeled for
+recurrence after prostatectomy).
 
 The same two labels (`BCR`, `time_to_follow-up/BCR`) drive **two downstream tasks**: binary
 **classification** of the BCR event, and censoring-aware **survival analysis** of time to event.
