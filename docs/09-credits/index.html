@@ -54,16 +54,17 @@
   </ul>
 
   <h2>Reference implementations</h2>
-  <p>The pipeline follows an existing published implementation closely, and borrows one
-  convention from a second. Both are credited below, and the deliberate differences are described
-  where they occur in the course.</p>
+  <p>This course is a teaching rebuild of the author's own earlier implementation, with one
+  convention borrowed from a second codebase. Both are credited below, and the deliberate
+  differences are described where they occur in the course.</p>
   <div class="grid cols-2">
     <div class="card">
       <h3><a href="https://github.com/bowang-lab/HIMF-Surv" target="_blank" rel="noopener">HIMF-Surv</a></h3>
       <p>"Hierarchical Intra- and Inter-Modality Fusion for Multimodal Survival Prediction in
-      Prostate Cancer" (Bo Wang Lab), Apache License 2.0. This course's overall pipeline, its MRI
-      preprocessing, and its prediction-head design follow HIMF-Surv on the same CHIMERA Task 1
-      dataset. <code>src/mri_ptpca.py</code> is adapted from its MRI feature extractor.</p>
+      Prostate Cancer" (Bo Wang Lab), Apache License 2.0. <strong>The course author's own prior
+      work</strong>, and the implementation this course is built from: the overall pipeline, the
+      MRI preprocessing, and the prediction-head design follow it on the same CHIMERA Task 1
+      dataset, and <code>src/mri_ptpca.py</code> is adapted from its MRI feature extractor.</p>
     </div>
     <div class="card">
       <h3><a href="https://arxiv.org/abs/2511.14907" target="_blank" rel="noopener">nnMIL</a></h3>

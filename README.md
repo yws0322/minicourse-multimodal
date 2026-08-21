@@ -124,9 +124,10 @@ through imported pipeline helpers.
 ### Reference implementations
 
 - [**HIMF-Surv**](https://github.com/bowang-lab/HIMF-Surv) (Bo Wang Lab, Apache-2.0) — "Hierarchical
-  Intra- and Inter-Modality Fusion for Multimodal Survival Prediction in Prostate Cancer". This
-  course follows its pipeline on the same CHIMERA Task 1 dataset; `src/mri_ptpca.py` is adapted
-  from its MRI feature extractor, and `PredictionHead` matches its MLP head.
+  Intra- and Inter-Modality Fusion for Multimodal Survival Prediction in Prostate Cancer", the
+  course author's own prior work and the implementation this course is built from. It follows the
+  same pipeline on the same CHIMERA Task 1 dataset; `src/mri_ptpca.py` is adapted from its MRI
+  feature extractor, and `PredictionHead` matches its MLP head.
 - [**nnMIL**](https://arxiv.org/abs/2511.14907) — source of the multi-slide convention used here:
   each slide is an independent training row, and predictions are aggregated to the patient level
   after inference, on probabilities and risk scores rather than raw logits.
@@ -135,7 +136,8 @@ through imported pipeline helpers.
 - [**H-optimus-0**](https://huggingface.co/bioptimus/H-optimus-0) (Bioptimus) — the pathology
   foundation model used as the WSI patch encoder, loaded through `timm`.
 
-Deliberate differences from HIMF-Surv (each explained where it appears in the course): only the
+This course is a teaching rebuild rather than a copy. Deliberate differences from HIMF-Surv
+(each explained where it appears in the course): only the
 final transformer block's embedding is used instead of layer-wise aggregation; H-optimus-0 replaces
 UNI as the WSI encoder; the MRI encoder's third input channel is the real high-b-value series
 rather than a zero-filled placeholder; three fusion strategies are compared instead of one fixed
